@@ -1,0 +1,120 @@
+# Coding standards
+
+Non-negotiable for humans and agents. `AGENTS.md` covers the collaboration protocol; this file
+covers the code.
+
+## Python
+
+- **Target 3.12.** Use `X | None`, `list[str]`, `match` where it reads better, `datetime.UTC`.
+- **Type hints on every function signature**, including `-> None`. No untyped `Any`; if `Any` is
+  unavoidable, add a one-line comment saying why.
+- **Line length 100.** `ruff format` is the formatter — don't hand-format.
+- **Imports**: absolute (`from questline.domain.models import User`), sorted by ruff, no
+  `from x import *`, no conditional imports except `TYPE_CHECKING`.
+- **No mutable default arguments.** No `dict`/`list` as default parameter values.
+- **Early returns** over deep nesting; max ~40 lines per function. If longer, it's two functions.
+- **Comments explain *why***, not what. A comment that restates the code is deleted in review.
+
+## Layering
+
+```
+api  ->  application  ->  domain / infrastructure
+```
+
+- **`api/`**: routers, pydantic schemas, dependencies. Parses input, calls one service, maps domain
+  errors to HTTP. **Never** contains SQL, transactions, or business rules.
+- **`application/`**: services. Take `AsyncSession`, own the transaction, raise domain errors, never
+  raise `HTTPException`.
+- **`domain/`**: SQLAlchemy models and `DomainError` subclasses. No I/O, no imports from `api/`.
+- **`infrastructure/`**: settings, engine/session, security primitives, external clients. No business
+  rules.
+
+Violations look like: a router doing `session.execute(select(...))`, or a service importing
+`fastapi.HTTPException`.
+
+## Database
+
+- **Alembic only.** `make revision m="..."` then read the generated file — autogenerate misses
+  `server_default`, enums as strings, and index names. Fix it before committing.
+- **Constraints live in the database**: `NOT NULL`, `UNIQUE`, `FK ... ON DELETE CASCADE`, `CHECK`.
+  Application validation is UX, not correctness.
+- **Name things**: `uq_users_email`, `ix_refresh_tokens_user_id`, `fk_...`. Unnamed constraints are
+  impossible to drop later.
+- **Every FK used in a filter has an index.** Every hot query has an index that matches its
+  `WHERE`/`ORDER BY` order.
+- **Transactions**: one `commit()` per request, at the service boundary. No implicit/nested commits.
+- **No N+1**: use `selectinload`/`joinedload` explicitly and say so in a comment when it matters.
+- **Append-only tables** (`xp_event`, `llm_call`): never `UPDATE`, never `DELETE`. Corrections are new
+  rows.
+
+## Async
+
+- No blocking I/O in a handler: no `requests`, no `time.sleep`, no sync file I/O on hot paths.
+- Don't hold a DB session across an `await` on an external API call — fetch, close, then call, then
+  write. (v1 rule: read what you need, release, call the LLM, then write.)
+- `asyncio.gather` only for genuinely independent calls; otherwise sequential is clearer.
+
+## Errors
+
+| Layer | Raises |
+|---|---|
+| `domain/` | `DomainError` subclasses (`EmailAlreadyRegistered`, `InvalidRefreshToken`, …) |
+| `application/` | the same domain errors; never framework exceptions |
+| `api/` | `HTTPException` only when translating a domain error or a dependency failure |
+
+- No bare `except`. Catch the narrowest type; `except Exception` needs `# noqa: BLE001` and a comment.
+- Never leak internals: no stack traces, SQL, or driver messages in a response body.
+- Failure modes are part of the feature: what happens if Postgres is down, the LLM times out, the
+  input is adversarial. Each merge states it in the PR.
+
+HTTP mapping used in this codebase:
+
+```
+400 malformed input          401 unauthenticated / bad credentials / expired token
+403 authenticated but not allowed   404 not found (or 404 instead of 403 for other users' rows)
+409 conflict (duplicate email, version clash)   422 pydantic validation
+429 rate limited   503 dependency unavailable
+```
+
+## Security
+
+- Passwords: argon2id via pwdlib. Never log, never return, never send to an LLM.
+- Tokens: access JWT ≤15 min; refresh stored as SHA-256 hash with family tracking.
+- Secrets come from the environment; `settings` is the only place that reads env vars.
+- Logs contain ids, never emails-with-content, tokens, evidence text, or prompts.
+- User-supplied text that reaches an LLM is untrusted input, not instructions.
+
+## Testing
+
+- **Real Postgres**, no DB mocks. `tests/conftest.py` runs real migrations; fixtures truncate tables.
+- Two levels per feature: **HTTP-level** (status, shape, auth) and **service-level** (the rules).
+- One behaviour per test; the name states the behaviour: `test_refresh_reuse_revokes_the_family`.
+- Arrange–Act–Assert, no branching in tests, no `sleep`.
+- Fixtures stay in `conftest.py`; no per-file copies.
+- Every bug gets a regression test in the same PR. Every bug found in production gets one before the
+  fix.
+
+## API conventions
+
+- JSON in, JSON out, `snake_case` fields, ISO-8601 UTC timestamps with offset.
+- Lists: `limit` (default 20, max 100) + `offset` for v1; cursor pagination needs an ADR.
+- Dates a client shows are computed server-side in `Europe/Moscow`.
+- Errors: `{"detail": "human readable"}`; machine-readable codes only when a client must branch.
+- Additive changes are safe; renames/removals need an ADR and a version note in the README.
+
+## Git
+
+- Branch: `feat/...`, `fix/...`, `test/...`, `docs/...`, `ci/...`, `chore/...`.
+- Commits: imperative, lowercase, one logical change; body explains *why*. Conventional prefixes
+  (`feat:`, `fix:`, `test:`, `docs:`, `ci:`, `refactor:`) are expected.
+- Red commit before green is encouraged: `test: assert refresh reuse revokes the family` may land
+  failing on a branch.
+- Squash on merge. PR template must be filled — empty "Why" is a rejected PR.
+- `make ci` green before push. A red CI run on a PR is a process bug, not a code bug.
+
+## Docs
+
+- Decision with alternatives → `docs/adr/NNNN-title.md` (context, decision, consequences).
+- Shipped work → one row in `docs/learning-log.md`.
+- Explain-back note every Thursday → `docs/notes/YYYY-MM-DD-topic.md`.
+- README states the frozen v1 contract; keep it true or change it deliberately.
