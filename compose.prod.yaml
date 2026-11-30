@@ -1,0 +1,49 @@
+name: questline
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-questline}
+      POSTGRES_USER: ${POSTGRES_USER:-questline}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production}
+    volumes:
+      - questline_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-questline} -d ${POSTGRES_DB:-questline}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 512m
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  api:
+    build: .
+    env_file: [.env.production]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-questline}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-questline}
+    depends_on:
+      db:
+        condition: service_healthy
+    # 127.0.0.1 only: 80/443 belong to mayak-caddy. Reach it via SSH tunnel
+    # (`ssh -L 8001:127.0.0.1:8001 cloudru`) until a subdomain is proxied.
+    ports:
+      - "127.0.0.1:8001:8000"
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn questline.main:app --host 0.0.0.0 --port 8000 --proxy-headers"
+    mem_limit: 384m
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  questline_pgdata:
