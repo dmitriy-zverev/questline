@@ -1,9 +1,33 @@
+# --- secrets ---------------------------------------------------------------
+.env
+.env.*
+!.env.example
+
+# --- python ----------------------------------------------------------------
 .venv/
+venv/
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+build/
+dist/
 .pytest_cache/
 .ruff_cache/
-.env
-frontend/dist/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.mypy_cache/
+.pyright/
+
+# --- frontend --------------------------------------------------------------
 frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# --- tooling / os ----------------------------------------------------------
 .DS_Store
+.idea/
+*.swp
+*.log
+deploy.lock

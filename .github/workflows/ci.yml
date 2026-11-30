@@ -5,10 +5,19 @@ on:
     branches: [main]
   pull_request:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
   backend:
+    name: lint + types + tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
+
     services:
       postgres:
         image: postgres:16-alpine
@@ -22,19 +31,44 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+
     env:
       DATABASE_URL: postgresql+asyncpg://questline:questline@localhost:5432/questline_test
       TEST_DATABASE_URL: postgresql+asyncpg://questline:questline@localhost:5432/questline_test
       JWT_SECRET: ci-only-secret-value-at-least-32-chars-long
       APP_ENV: ci
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: astral-sh/setup-uv@v4
         with:
           enable-cache: true
-      - run: uv sync --frozen
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
-      - run: uv run pyright
-      - run: uv run alembic upgrade head
-      - run: uv run pytest -q
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Types
+        run: uv run pyright
+
+      - name: Migrations apply cleanly
+        run: uv run alembic upgrade head
+
+      - name: Migrations are reversible
+        run: |
+          uv run alembic downgrade base
+          uv run alembic upgrade head
+
+      - name: Tests
+        run: uv run pytest -q
+
+      - name: Compose file is valid
+        run: |
+          printf 'JWT_SECRET=%s\n' "$JWT_SECRET" > .env.production
+          POSTGRES_PASSWORD=validation-only docker compose -f compose.prod.yaml config -q
