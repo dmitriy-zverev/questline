@@ -1,0 +1,8 @@
+{
+  "include": ["src", "tests", "migrations"],
+  "exclude": ["**/.venv", "**/__pycache__", "frontend"],
+  "venvPath": ".",
+  "venv": ".venv",
+  "pythonVersion": "3.12",
+  "typeCheckingMode": "basic"
+}

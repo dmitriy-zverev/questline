@@ -1,0 +1,51 @@
+# questline
+
+Life-RPG backend. Turn daily routines into quests, earn XP into an append-only ledger, damage a weekly boss.
+
+Solo v1. Eight tables. One LLM call per day. Everything else deterministic.
+
+## Stack
+
+FastAPI · SQLAlchemy 2 (async) · asyncpg · Alembic · PostgreSQL 16 · argon2 (pwdlib) · PyJWT ·
+pytest against a real Postgres · ruff + pyright · GitHub Actions · Docker Compose + Caddy.
+
+## Run it
+
+```bash
+cp .env.example .env          # fill JWT_SECRET
+make install
+make up                       # Postgres on :5435
+make migrate
+make run                      # http://localhost:8000/docs
+```
+
+Tests (needs `make up` once):
+
+```bash
+make test
+```
+
+## Decisions
+
+- **Append-only `xp_event` ledger**, never a mutable balance. Levels, attributes, streaks and boss
+  damage are all derived by query. See `docs/adr/0002`.
+- **Server-side day boundary**: `Europe/Moscow`, reset at 04:00. Day-keyed rows are
+  `(owner_id, local_date)`; clients never send dates.
+- **Refresh-token families with reuse detection**: replaying a rotated token revokes the whole
+  family. See `src/questline/application/auth.py`.
+- **LLM is on the weekly path, not the daily one**: one generation call per week, judged completions
+  are bounded (`multiplier ∈ {0.5, 0.75, 1.0}`), malformed output falls back to 0.5×.
+
+## API (v1, frozen)
+
+```
+POST /auth/register   POST /auth/login   POST /auth/refresh   POST /auth/logout   GET /auth/me
+GET  /health
+```
+
+Next: quest templates, `/quests/today`, completions + evidence, judge, XP ledger, attributes, boss.
+
+## Docs
+
+- `docs/adr/` — architecture decision records
+- `BACKLOG.md` — everything explicitly deferred

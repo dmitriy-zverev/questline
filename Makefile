@@ -1,0 +1,46 @@
+.DEFAULT_GOAL := help
+
+UV := uv
+
+-include .env
+export
+
+.PHONY: help install up down db migrate revision test lint typecheck ci psql run
+
+help: ## Show targets
+	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
+
+install: ## Install deps (creates .venv + uv.lock)
+	$(UV) sync
+
+up: ## Start Postgres
+	docker compose up -d db
+
+down: ## Stop everything
+	docker compose down
+
+db: ## psql into the dev database
+	PGPASSWORD=questline psql -h localhost -p 5435 -U questline -d questline
+
+psql: db ## Alias
+
+migrate: ## Apply migrations
+	$(UV) run alembic upgrade head
+
+revision: ## New migration: make revision m="message"
+	$(UV) run alembic revision --autogenerate -m "$(m)"
+
+run: ## Run API with reload
+	$(UV) run uvicorn questline.main:app --reload
+
+test: ## Run test suite against a real Postgres
+	$(UV) run pytest -q
+
+lint: ## ruff check + format check
+	$(UV) run ruff check .
+	$(UV) run ruff format --check .
+
+typecheck: ## pyright
+	$(UV) run pyright
+
+ci: lint typecheck test ## Everything CI runs
