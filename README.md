@@ -1,6 +1,10 @@
 # questline
 
+[![ci](https://github.com/dmitriy-zverev/questline/actions/workflows/ci.yml/badge.svg)](https://github.com/dmitriy-zverev/questline/actions/workflows/ci.yml)
+
 Life-RPG backend. Turn daily routines into quests, earn XP into an append-only ledger, damage a weekly boss.
+
+Live: **https://questline.dvzverev.ru/docs**
 
 Solo v1. Eight tables. One LLM call per day. Everything else deterministic.
 
