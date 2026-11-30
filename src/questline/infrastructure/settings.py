@@ -1,5 +1,7 @@
-from pydantic import SecretStr, field_validator
+from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_DEV_SECRET = "dev-only-secret-change-me-32-chars-min"
 
 
 class Settings(BaseSettings):
@@ -16,7 +18,7 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+asyncpg://questline:questline@localhost:5435/questline"
 
-    jwt_secret: SecretStr = SecretStr("dev-only-secret-change-me-32-chars-min")
+    jwt_secret: SecretStr = SecretStr(_DEV_SECRET)
     jwt_algorithm: str = "HS256"
     access_token_ttl_minutes: int = 15
     refresh_token_ttl_days: int = 30
@@ -31,6 +33,14 @@ class Settings(BaseSettings):
         if len(value.get_secret_value()) < 32:
             raise ValueError("JWT_SECRET must be at least 32 characters")
         return value
+
+    @model_validator(mode="after")
+    def refuse_default_secret_in_production(self) -> "Settings":
+        # A public repo means the dev default is world-readable; issuing tokens
+        # with it in production would let anyone forge them.
+        if self.app_env == "production" and self.jwt_secret.get_secret_value() == _DEV_SECRET:
+            raise ValueError("JWT_SECRET must be overridden when APP_ENV=production")
+        return self
 
 
 settings = Settings()
