@@ -47,5 +47,8 @@ Next: quest templates, `/quests/today`, completions + evidence, judge, XP ledger
 
 ## Docs
 
+- `docs/WORKFLOW.md` — how we work: the per-feature loop and the rules that make it practice
+- `docs/deployment.md` — how the VPS setup is wired (Caddy, DNS, secrets, rollback)
+- `docs/learning-log.md` — one entry per merged PR
 - `docs/adr/` — architecture decision records
 - `BACKLOG.md` — everything explicitly deferred

@@ -40,6 +40,11 @@ ssh "$HOST" "cd $REMOTE_DIR && docker compose --env-file .env.production -f comp
     docker compose --env-file .env.production -f compose.prod.yaml up -d && \
     docker image prune -f >/dev/null"
 
+# mayak-caddy terminates TLS for questline.dvzverev.ru. Joining it to the compose
+# network is not persisted by docker, so re-attach on every deploy.
+ssh "$HOST" "docker network connect $(basename "$REMOTE_DIR")_default mayak-caddy-1 2>/dev/null \
+    || echo 'caddy already on network'"
+
 echo "==> waiting for health"
 for i in $(seq 1 30); do
     if ssh "$HOST" "curl -fsS -m 3 http://127.0.0.1:8001/health >/dev/null"; then
