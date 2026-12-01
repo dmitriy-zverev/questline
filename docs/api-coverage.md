@@ -12,19 +12,19 @@ Playwright: `-` = not exercised in a browser flow.
 
 | Endpoint | Backend test | Client | Playwright |
 |---|---|---|---|
-| `POST /auth/register` | `test_register_returns_access_token_only`, `test_register_sets_the_refresh_cookie`, `test_register_duplicate_email_conflicts`, `test_register_normalizes_email_case`, `test_register_rejects_short_password` | login screen | F1 register → today |
-| `POST /auth/login` | `test_login_success`, `test_login_sets_the_refresh_cookie_and_hides_it_from_the_body`, `test_login_wrong_password_is_401`, `test_login_unknown_email_is_401` | login screen | F2 wrong password; F1 |
-| `POST /auth/refresh` | `test_refresh_rotates_the_cookie`, `test_refresh_reuse_revokes_the_family`, `test_refresh_reuse_clears_the_cookie`, `test_refresh_without_a_cookie_is_401`, `test_refresh_ignores_a_token_supplied_in_the_body`, `test_refresh_unknown_cookie_is_401_and_cleared` | api client (on 401, once) | F3 reload stays logged in |
-| `POST /auth/logout` | `test_logout_revokes_the_cookie_token`, `test_logout_clears_the_cookie`, `test_logout_without_a_cookie_is_204`, `test_logout_with_an_unknown_cookie_is_204` | header dropdown | F6 logout → /login |
-| `GET /auth/me` | `test_me_requires_token`, `test_me_rejects_garbage_token`, `test_me_returns_current_user` | app shell (guard) | F3, F6 |
+| `POST /auth/register` | `test_register_returns_access_token_only`, `test_register_sets_the_refresh_cookie`, `test_register_duplicate_email_conflicts`, `test_register_normalizes_email_case`, `test_register_rejects_short_password` | `/login`, auth provider | F1 register → today |
+| `POST /auth/login` | `test_login_success`, `test_login_sets_the_refresh_cookie_and_hides_it_from_the_body`, `test_login_wrong_password_is_401`, `test_login_unknown_email_is_401` | `/login`, auth provider | F2 wrong password; F1 |
+| `POST /auth/refresh` | `test_refresh_rotates_the_cookie`, `test_refresh_reuse_revokes_the_family`, `test_refresh_reuse_clears_the_cookie`, `test_refresh_without_a_cookie_is_401`, `test_refresh_ignores_a_token_supplied_in_the_body`, `test_refresh_unknown_cookie_is_401_and_cleared` | auth provider (boot + one retry on 401) | F3 reload stays logged in |
+| `POST /auth/logout` | `test_logout_revokes_the_cookie_token`, `test_logout_clears_the_cookie`, `test_logout_without_a_cookie_is_204`, `test_logout_with_an_unknown_cookie_is_204` | shell header / rail | F6 logout → /login |
+| `GET /auth/me` | `test_me_requires_token`, `test_me_rejects_garbage_token`, `test_me_returns_current_user` | route guard | F3, F6 |
 
 ## Ops
 
 | Endpoint | Backend test | Client | Playwright |
 |---|---|---|---|
-| `GET /health` | `test_health_ok` | `-` (deploy poll + external uptime only) | `-` |
+| `GET /health` | `test_health_ok` | shell footer status dot | `-` |
 
-`/health` is intentionally not rendered anywhere in the UI: it is an infrastructure probe.
+`/health` is a deploy probe and a quiet status dot in the shell footer — never a screen.
 
 ## Planned (not implemented — do not build UI against these)
 
