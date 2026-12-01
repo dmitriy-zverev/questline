@@ -14,7 +14,9 @@ REFRESH_COOKIE = "refresh_token"
 
 def refresh_cookie(response: Response) -> str:
     """Value the browser would store for the refresh cookie ("" once deleted)."""
-    return response.cookies[REFRESH_COOKIE]
+    _, attributes = cookie_header(response).split("=", 1)
+    # A cleared cookie goes out as refresh_token=""; the browser strips the quotes.
+    return attributes.split(";", 1)[0].strip('"')
 
 
 def cookie_header(response: Response) -> str:
