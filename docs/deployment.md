@@ -7,8 +7,9 @@ Live at **https://questline.dvzverev.ru** (Let's Encrypt, auto-renewed by Caddy)
 ```
 Internet :443
   └── mayak-caddy-1  (owns 80/443 on the host, serves mayak / reppy / dvzverev.ru / questline)
-        └── questline-api-1:8000   (questline_default network)
-              └── questline-db-1:5432  (postgres, volume questline_questline_pgdata)
+        └── questline-web-1:80     (static SPA + /api proxy, Caddyfile in this repo)
+              └── questline-api-1:8000   (questline_default network)
+                    └── questline-db-1:5432  (postgres, volume questline_questline_pgdata)
 ```
 
 The API container also publishes `127.0.0.1:8001` for debugging via SSH tunnel; nothing else on the
@@ -27,15 +28,13 @@ host can reach it.
    ```caddyfile
    questline.dvzverev.ru {
        encode zstd gzip
-       handle /api/* {
-           uri strip_prefix /api
-           reverse_proxy questline-api-1:8000
-       }
-       handle {
-           reverse_proxy questline-api-1:8000
-       }
+       reverse_proxy questline-web-1:80
    }
    ```
+
+   `questline-web-1` serves `frontend/dist` and proxies `/api/*` to `questline-api-1:8000`
+   using the `Caddyfile` committed in this repo, so routing rules live in version control
+   rather than on the host.
 
    `docker network connect questline_default mayak-caddy-1`
    (`deploy.sh` re-runs this, so a recreated network self-heals.)
