@@ -10,8 +10,12 @@ Solo v1. Eight tables. One LLM call per day. Everything else deterministic.
 
 ## Stack
 
-FastAPI · SQLAlchemy 2 (async) · asyncpg · Alembic · PostgreSQL 16 · argon2 (pwdlib) · PyJWT ·
-pytest against a real Postgres · ruff + pyright · GitHub Actions · Docker Compose + Caddy.
+Backend: FastAPI · SQLAlchemy 2 (async) · asyncpg · Alembic · PostgreSQL 16 · argon2 (pwdlib) ·
+PyJWT · pytest against a real Postgres · ruff + pyright.
+
+Frontend: Vite · React · TypeScript · TanStack Query · Tailwind · Playwright.
+
+Both: GitHub Actions · Docker Compose · Caddy.
 
 ## Run it
 
@@ -28,6 +32,18 @@ Tests (needs `make up` once):
 ```bash
 make test
 ```
+
+Frontend (needs the API on :8000; the dev server proxies `/api` to it):
+
+```bash
+cd frontend
+npm install
+npm run dev        # http://localhost:5173
+npm run typecheck && npm test && npm run build
+npm run e2e        # six flows against https://questline.dvzverev.ru
+```
+
+Types come from the API: `OPENAPI_URL=http://localhost:8000/openapi.json npm run gen`.
 
 ## Decisions
 
