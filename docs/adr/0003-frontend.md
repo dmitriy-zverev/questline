@@ -23,8 +23,9 @@ SEO and public rendering do not matter.
    `/openapi.json` via `npm run gen`. The generated file is committed; CI fails if it drifts.
 5. **Screens (v1)**: `/login`, `/today`, `/week`. Templates are a modal inside `/today`; settings is
    a dropdown containing "logout". No more routes without a new ADR.
-6. **Tokens**: refresh token moves to an `httpOnly; Secure; SameSite=Lax` cookie set by the API.
-   The access token lives in memory only. `localStorage` is never used for credentials.
+6. **Tokens**: refresh token moves to an `httpOnly; Secure; SameSite=Lax` cookie set by the API,
+   scoped with `Path=/api/auth` and `Max-Age` equal to the refresh TTL. The access token lives in
+   memory only. `localStorage` is never used for credentials.
 7. **Layout**: mobile-first single column; desktop is the same column centered. Bottom tab bar on
    small screens, side rail above 768 px. One layout, no separate desktop design.
 8. **State**: `react-router-dom` for URLs, TanStack Query for all server state. No global store.
