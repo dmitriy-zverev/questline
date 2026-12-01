@@ -77,6 +77,10 @@ async function readJson<T>(response: Response): Promise<T> {
   if (!response.ok) {
     throw await readError(response);
   }
+  // 204 No Content is a success with no body (logout), not a parse failure.
+  if (response.status === 204) {
+    return null as T;
+  }
   return (await response.json()) as T;
 }
 
