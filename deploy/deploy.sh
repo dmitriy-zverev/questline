@@ -10,6 +10,10 @@ HOST="${HOST:-cloudru}"
 REMOTE_DIR="${REMOTE_DIR:-/opt/questline}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
+# The SPA is built here, not on the 1 vCPU box, and only the output is uploaded.
+echo "==> building the SPA"
+(cd "$ROOT/frontend" && npm ci && npm run build)
+
 echo "==> syncing $ROOT -> $HOST:$REMOTE_DIR"
 ssh "$HOST" "sudo mkdir -p $REMOTE_DIR && sudo chown \$(id -u):\$(id -g) $REMOTE_DIR"
 rsync -az --delete \
@@ -23,6 +27,10 @@ rsync -az --delete \
     --exclude '.env' \
     --exclude '.env.production' \
     "$ROOT/" "$HOST:$REMOTE_DIR/"
+
+echo "==> uploading the SPA"
+ssh "$HOST" "mkdir -p $REMOTE_DIR/frontend/dist"
+rsync -az --delete "$ROOT/frontend/dist/" "$HOST:$REMOTE_DIR/frontend/dist/"
 
 echo "==> ensuring .env.production exists"
 ssh "$HOST" "cd $REMOTE_DIR && if [ ! -f .env.production ]; then

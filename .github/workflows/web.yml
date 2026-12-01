@@ -1,0 +1,79 @@
+name: web
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "frontend/**"
+      - "src/**"
+      - "migrations/**"
+      - "Caddyfile"
+      - "compose.prod.yaml"
+      - "deploy/**"
+      - ".github/workflows/web.yml"
+  pull_request:
+    paths: *paths
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  web:
+    name: typecheck + test + build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Types
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Report gzip size
+        run: |
+          total=$(find dist/assets -name '*.js' -exec gzip -c {} \; | wc -c)
+          echo "first-load js: $((total / 1024)) kB gzip (budget 150 kB)"
+          test "$total" -lt 153600
+
+      # Types are generated from the API, so a backend rename must break this job
+      # rather than production. Dumped from the app object: no server, no database.
+      - uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install backend for schema
+        working-directory: .
+        run: uv sync --frozen
+
+      - name: Regenerate schema
+        run: |
+          (cd .. && uv run python -c "import json; from questline.main import app; print(json.dumps(app.openapi()))") > /tmp/openapi.json
+          npx openapi-typescript /tmp/openapi.json -o src/api/schema.d.ts
+
+      - name: Schema is in sync with the API
+        working-directory: .
+        run: git diff --exit-code -- frontend/src/api/schema.d.ts
