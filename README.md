@@ -47,6 +47,9 @@ POST /auth/register   POST /auth/login   POST /auth/refresh   POST /auth/logout 
 GET  /health
 ```
 
+Auth responses return only an access token; the refresh token is set as an `HttpOnly` cookie scoped
+to `/api/auth`. See `docs/adr/0003-frontend.md`.
+
 Next: quest templates, `/quests/today`, completions + evidence, judge, XP ledger, attributes, boss.
 
 ## Docs
