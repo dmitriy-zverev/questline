@@ -36,8 +36,7 @@ export function LoginScreen() {
 
   const notice = state.status === "anonymous" ? state.notice : undefined;
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function submit() {
     setError(null);
 
     // Client-side guard: the API rejects short passwords too, but a round trip
@@ -87,7 +86,14 @@ export function LoginScreen() {
       )}
 
       <Card>
-        <form className="flex flex-col gap-4" onSubmit={(event) => void submit(event)} noValidate>
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit();
+          }}
+          noValidate
+        >
           <Input
             label="Email"
             name="email"
