@@ -45,5 +45,24 @@ services:
         max-size: 10m
         max-file: "3"
 
+  # Static SPA + the same-origin /api proxy, using the repo Caddyfile. The API
+  # service above is untouched; mayak-caddy routes questline.dvzverev.ru to :80
+  # here once the host site block is switched (see docs/deployment.md).
+  web:
+    image: caddy:2-alpine
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./frontend/dist:/srv:ro
+    depends_on: [api]
+    expose:
+      - "80"
+    mem_limit: 128m
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
 volumes:
   questline_pgdata:
