@@ -1,6 +1,8 @@
 from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from questline import strings
+
 _DEV_SECRET = "dev-only-secret-change-me-32-chars-min"
 
 
@@ -15,6 +17,10 @@ class Settings(BaseSettings):
 
     app_env: str = "development"
     log_level: str = "INFO"
+    allow_origins: list[str] = ["http://localhost:5173"]
+
+    app_title: str = strings.APP_TITLE
+    app_description: str = strings.APP_DESCRIPTION
 
     database_url: str = "postgresql+asyncpg://questline:questline@localhost:5435/questline"
 
@@ -26,6 +32,15 @@ class Settings(BaseSettings):
     # Life-RPG rules that must not live in application code.
     reset_hour_msk: int = 4
     default_daily_target_xp: int = 100
+
+    @field_validator("allow_origins", mode="before")
+    @classmethod
+    def origins_may_be_a_comma_list(cls, value: object) -> object:
+        # pydantic-settings expects JSON for a list by default; an operator writing
+        # ALLOW_ORIGINS=a,b should not have to discover that.
+        if isinstance(value, str) and not value.startswith("["):
+            return [origin.strip() for origin in value.split(",") if origin.strip()]
+        return value
 
     @field_validator("jwt_secret")
     @classmethod

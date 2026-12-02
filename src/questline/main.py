@@ -9,15 +9,15 @@ from questline.infrastructure.settings import settings
 
 def create_app() -> FastAPI:
     app = FastAPI(
-        title="questline",
+        title=settings.app_title,
         version=__version__,
-        description="Life-RPG backend: quests, append-only XP ledger, weekly boss.",
+        description=settings.app_description,
     )
 
     if settings.app_env == "development":
         app.add_middleware(
             CORSMiddleware,
-            allow_origins=["http://localhost:5173"],
+            allow_origins=settings.allow_origins,
             allow_credentials=True,
             allow_methods=["*"],
             allow_headers=["*"],

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ApiError } from "../api/client";
 import { useAuth } from "../auth/AuthProvider";
 import { Button, Card, Input } from "../components/ui";
+import { copy } from "../copy";
 
 type Mode = "signin" | "signup";
 
@@ -11,19 +12,17 @@ const MIN_PASSWORD = 8;
 function messageFor(error: unknown, mode: Mode): string {
   if (error instanceof ApiError) {
     if (error.status === 409) {
-      return "That email is already registered. Sign in instead.";
+      return copy.login.errors.emailTaken;
     }
     if (error.status === 401) {
-      return "Wrong email or password.";
+      return copy.login.errors.wrongCredentials;
     }
     if (error.status === 422) {
-      return "Check the email format and the password length.";
+      return copy.login.errors.invalidInput;
     }
-    return `The server refused the request (${error.status}).`;
+    return copy.login.errors.refused(error.status);
   }
-  return mode === "signup"
-    ? "Could not create the account. Check the connection and try again."
-    : "Could not reach the server. Check the connection and try again.";
+  return mode === "signup" ? copy.login.errors.networkSignup : copy.login.errors.networkSignin;
 }
 
 export function LoginScreen() {
@@ -42,7 +41,7 @@ export function LoginScreen() {
     // Client-side guard: the API rejects short passwords too, but a round trip
     // to learn what the field already knows is a bad trade.
     if (mode === "signup" && password.length < MIN_PASSWORD) {
-      setError(`Use at least ${MIN_PASSWORD} characters.`);
+      setError(copy.login.errors.tooShort(MIN_PASSWORD));
       return;
     }
 
@@ -70,12 +69,14 @@ export function LoginScreen() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-5 py-12">
       <header>
-        <p className="text-xs font-medium uppercase tracking-[0.2em] text-neutral-500">life-rpg</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight text-neutral-100">questline</h1>
+        <p className="text-xs font-medium uppercase tracking-[0.2em] text-neutral-500">
+          {copy.app.kicker}
+        </p>
+        <h1 className="mt-1 text-3xl font-semibold tracking-tight text-neutral-100">
+          {copy.app.name}
+        </h1>
         <p className="mt-2 text-sm text-neutral-400">
-          {isSignup
-            ? "One account. Daily quests, one boss per week."
-            : "Sign in to pick up where your streak left off."}
+          {isSignup ? copy.login.subtitle.signup : copy.login.subtitle.signin}
         </p>
       </header>
 
@@ -95,7 +96,7 @@ export function LoginScreen() {
           noValidate
         >
           <Input
-            label="Email"
+            label={copy.login.emailLabel}
             name="email"
             type="email"
             autoComplete="email"
@@ -105,7 +106,7 @@ export function LoginScreen() {
             onChange={(event) => setEmail(event.target.value)}
           />
           <Input
-            label="Password"
+            label={copy.login.passwordLabel}
             name="password"
             type="password"
             autoComplete={isSignup ? "new-password" : "current-password"}
@@ -113,7 +114,7 @@ export function LoginScreen() {
             minLength={isSignup ? MIN_PASSWORD : undefined}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            hint={isSignup ? `At least ${MIN_PASSWORD} characters.` : undefined}
+            hint={isSignup ? copy.login.passwordHint(MIN_PASSWORD) : undefined}
           />
 
           {error !== null && (
@@ -123,19 +124,23 @@ export function LoginScreen() {
           )}
 
           <Button type="submit" disabled={pending}>
-            {pending ? "Working…" : isSignup ? "Create account" : "Sign in"}
+            {pending
+              ? copy.login.submit.pending
+              : isSignup
+                ? copy.login.submit.signup
+                : copy.login.submit.signin}
           </Button>
         </form>
       </Card>
 
       <p className="text-center text-sm text-neutral-400">
-        {isSignup ? "Already have an account?" : "New here?"}{" "}
+        {isSignup ? copy.login.switchPrompt.signup : copy.login.switchPrompt.signin}{" "}
         <button
           type="button"
           onClick={switchMode}
           className="font-medium text-emerald-400 underline-offset-4 hover:underline"
         >
-          {isSignup ? "Sign in" : "Create an account"}
+          {isSignup ? copy.login.switchAction.signup : copy.login.switchAction.signin}
         </button>
       </p>
     </main>

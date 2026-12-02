@@ -84,6 +84,13 @@ The repository is public. Anything committed becomes permanent and searchable.
 - Before committing, ask: would I be comfortable with this line quoted in a code review by a
   stranger? If not, it does not belong in the repo.
 
+## Text
+
+- User-facing copy lives in `src/questline/strings.py` (API) and `frontend/src/copy.ts` (SPA).
+- Values that may differ per environment live in `Settings`, with defaults pointing at the strings
+  module. Never inline a message in a router, service or component.
+- Tests assert the text a caller sees, not the constant that produced it.
+
 ## Rules of engagement
 
 - Secrets never in git: `.env*` is gitignored; production config lives in `.env.production` on the
@@ -97,5 +104,5 @@ The repository is public. Anything committed becomes permanent and searchable.
 ## Style
 
 Full rules: `docs/CODING-STANDARDS.md`. The short version: full type hints, no `Any` without a
-comment, no bare `except`, no business logic in routers, no mocks for the database, 100-char lines,
-ruff and pyright clean.
+comment, no bare `except`, no business logic in routers, no literal copy at call sites, no mocks for
+the database, 100-char lines, ruff and pyright clean.
