@@ -1,4 +1,4 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator, AsyncIterator
 from contextlib import asynccontextmanager
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -21,7 +21,7 @@ async def get_session() -> AsyncIterator[AsyncSession]:
 
 
 @asynccontextmanager
-async def transaction(session: AsyncSession) -> AsyncIterator[None]:
+async def transaction(session: AsyncSession) -> AsyncGenerator[None, None]:
     """Commit once on success; roll back on any failure and re-raise unchanged.
 
     Driver errors deliberately escape untouched: only the caller knows whether a

@@ -74,6 +74,8 @@ Violations look like: a router doing `session.execute(select(...))`, or a servic
 - Don't hold a DB session across an `await` on an external API call — fetch, close, then call, then
   write. (v1 rule: read what you need, release, call the LLM, then write.)
 - `asyncio.gather` only for genuinely independent calls; otherwise sequential is clearer.
+- An `@asynccontextmanager` is annotated `-> AsyncGenerator[T, None]`. `AsyncIterator` still works at
+  runtime but is deprecated in the typeshed stubs, and the editor will say so forever.
 
 ## Errors
 
