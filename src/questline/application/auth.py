@@ -12,6 +12,7 @@ from questline.domain.errors import (
     RefreshTokenReuse,
 )
 from questline.domain.models import RefreshToken, User
+from questline.infrastructure.db import transaction
 from questline.infrastructure.security import (
     create_access_token,
     hash_password,
@@ -24,11 +25,10 @@ from questline.infrastructure.settings import settings
 
 async def register_user(session: AsyncSession, email: str, password: str) -> User:
     user = User(email=email, password_hash=hash_password(password))
-    session.add(user)
     try:
-        await session.commit()
+        async with transaction(session):
+            session.add(user)
     except IntegrityError as exc:
-        await session.rollback()
         raise EmailAlreadyRegistered(email) from exc
     return user
 

@@ -56,6 +56,14 @@ Violations look like: a router doing `session.execute(select(...))`, or a servic
 - **Every FK used in a filter has an index.** Every hot query has an index that matches its
   `WHERE`/`ORDER BY` order.
 - **Transactions**: one `commit()` per request, at the service boundary. No implicit/nested commits.
+  Write it as `async with transaction(session): …` (`infrastructure/db.py`): it commits once on
+  success and rolls back on any exception, including cancellation.
+- **A transaction does not translate errors.** The helper re-raises, and the service maps the
+  specific failure it understands (`IntegrityError` → `EmailAlreadyRegistered`) at the call site,
+  because only the caller knows which constraint was violated. A helper that turns every failure
+  into one domain error throws away the information the caller needs.
+- **Never nest.** A service called by another service takes the session and does not open its own
+  transaction; the outermost service owns the commit.
 - **No N+1**: use `selectinload`/`joinedload` explicitly and say so in a comment when it matters.
 - **Append-only tables** (`xp_event`, `llm_call`): never `UPDATE`, never `DELETE`. Corrections are new
   rows.
