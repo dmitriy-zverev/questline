@@ -37,6 +37,14 @@ api  ->  application  ->  domain / infrastructure
 Violations look like: a router doing `session.execute(select(...))`, or a service importing
 `fastapi.HTTPException`.
 
+- **Routers unpack the request model; services never receive it.** `register_user(session,
+  payload)` ties the application layer to the HTTP schema: a rename there edits two layers, and a
+  field added for the client silently appears in the service. Pass values.
+- **Call with keywords when two arguments share a type.** `(session, password, email)` compiles and
+  fails at runtime; `email=…, password=…` does not.
+- If a service genuinely needs five or more values, introduce a dataclass command in `application/`.
+  The pydantic request model stays out of it either way.
+
 ## Database
 
 - **Alembic only.** `make revision m="..."` then read the generated file — autogenerate misses
