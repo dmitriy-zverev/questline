@@ -94,28 +94,28 @@ HTTP mapping used in this codebase:
 - Every bug gets a regression test in the same PR. Every bug found in production gets one before the
   fix.
 
-## Strings and configuration
+## Messages and configuration
 
 Two homes for text, and nothing in between:
 
 | Kind | Lives in | Example |
 |---|---|---|
-| A message the product emits | `src/questline/strings.py` (API), `frontend/src/copy.ts` (SPA) | `INVALID_CREDENTIALS`, `copy.login.errors.emailTaken` |
+| A message the product emits | `src/questline/messages.py` (API), `frontend/src/messages.ts` (SPA) | `INVALID_CREDENTIALS`, `messages.login.errors.emailTaken` |
 | A value an operator may change per environment | `Settings`, read from the environment | `APP_TITLE`, `ALLOW_ORIGINS`, `DEFAULT_DAILY_TARGET_XP` |
 
-- **No literal copy in routers, services, middleware or components.** `detail="Invalid email or
-  password"` in a router is a review failure; `detail=strings.INVALID_CREDENTIALS` is the norm.
-- A `Settings` default that is also copy points at the strings module (`app_title: str =
-  strings.APP_TITLE`), so the module stays the single source and the environment stays an override,
-  not a second copy.
+- **No literal text in routers, services, middleware or components.** `detail="Invalid email or
+  password"` in a router is a review failure; `detail=messages.INVALID_CREDENTIALS` is the norm.
+- A `Settings` default that is also a message points at the messages module (`app_title: str =
+  messages.APP_TITLE`), so the module stays the single source and the environment stays an override,
+  not a second copy of it.
 - Messages with variables are functions, not f-strings at the call site:
   `passwordHint(min: int) -> str`.
-- **Tests assert the observable text**, not the constant. A copy change should break the test that
+- **Tests assert the observable text**, not the constant. A wording change should break the test that
   enforces the contract; that is the point of asserting it.
 - Log messages are for operators, not users: they may be inline, but they carry ids and event names,
   never emails, tokens, evidence text or prompts.
-- Before adding a string, ask: could this differ between development and production? If yes it is
-  configuration; if no it is copy. Both have a home; the call site has neither.
+- Before adding a piece of text, ask: could this differ between development and production? If yes
+  it is configuration; if no it is a message. Both have a home; the call site has neither.
 
 ## API conventions
 

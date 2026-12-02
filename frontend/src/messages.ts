@@ -1,12 +1,12 @@
 /**
- * Every user-facing string in the SPA.
+ * Every message the SPA shows to a person.
  *
- * Rule: no literal copy in components. If a string differs per environment or build, it comes from
+ * Rule: no literal text in components. If a string differs per environment or build, it comes from
  * `import.meta.env`; otherwise it lives here. Reading this file should tell you everything the
  * product says without opening a single screen.
  */
 
-export const copy = {
+export const messages = {
   app: {
     kicker: "life-rpg",
     name: "questline",

@@ -4,7 +4,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from questline import strings
+from questline import messages
 from questline.domain.models import User
 from questline.infrastructure.db import get_session
 from questline.infrastructure.security import TokenError, decode_access_token
@@ -21,7 +21,7 @@ async def get_current_user(
     if credentials is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=strings.NOT_AUTHENTICATED,
+            detail=messages.NOT_AUTHENTICATED,
             headers={"WWW-Authenticate": "Bearer"},
         )
     try:
@@ -29,7 +29,7 @@ async def get_current_user(
     except TokenError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=strings.INVALID_OR_EXPIRED_TOKEN,
+            detail=messages.INVALID_OR_EXPIRED_TOKEN,
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
 
@@ -37,7 +37,7 @@ async def get_current_user(
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=strings.USER_NO_LONGER_EXISTS,
+            detail=messages.USER_NO_LONGER_EXISTS,
             headers={"WWW-Authenticate": "Bearer"},
         )
     return user

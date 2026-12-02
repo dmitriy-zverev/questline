@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ApiError } from "../api/client";
 import { useAuth } from "../auth/AuthProvider";
 import { Button, Card, Input } from "../components/ui";
-import { copy } from "../copy";
+import { messages } from "../messages";
 
 type Mode = "signin" | "signup";
 
@@ -12,17 +12,17 @@ const MIN_PASSWORD = 8;
 function messageFor(error: unknown, mode: Mode): string {
   if (error instanceof ApiError) {
     if (error.status === 409) {
-      return copy.login.errors.emailTaken;
+      return messages.login.errors.emailTaken;
     }
     if (error.status === 401) {
-      return copy.login.errors.wrongCredentials;
+      return messages.login.errors.wrongCredentials;
     }
     if (error.status === 422) {
-      return copy.login.errors.invalidInput;
+      return messages.login.errors.invalidInput;
     }
-    return copy.login.errors.refused(error.status);
+    return messages.login.errors.refused(error.status);
   }
-  return mode === "signup" ? copy.login.errors.networkSignup : copy.login.errors.networkSignin;
+  return mode === "signup" ? messages.login.errors.networkSignup : messages.login.errors.networkSignin;
 }
 
 export function LoginScreen() {
@@ -41,7 +41,7 @@ export function LoginScreen() {
     // Client-side guard: the API rejects short passwords too, but a round trip
     // to learn what the field already knows is a bad trade.
     if (mode === "signup" && password.length < MIN_PASSWORD) {
-      setError(copy.login.errors.tooShort(MIN_PASSWORD));
+      setError(messages.login.errors.tooShort(MIN_PASSWORD));
       return;
     }
 
@@ -70,13 +70,13 @@ export function LoginScreen() {
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-5 py-12">
       <header>
         <p className="text-xs font-medium uppercase tracking-[0.2em] text-neutral-500">
-          {copy.app.kicker}
+          {messages.app.kicker}
         </p>
         <h1 className="mt-1 text-3xl font-semibold tracking-tight text-neutral-100">
-          {copy.app.name}
+          {messages.app.name}
         </h1>
         <p className="mt-2 text-sm text-neutral-400">
-          {isSignup ? copy.login.subtitle.signup : copy.login.subtitle.signin}
+          {isSignup ? messages.login.subtitle.signup : messages.login.subtitle.signin}
         </p>
       </header>
 
@@ -96,7 +96,7 @@ export function LoginScreen() {
           noValidate
         >
           <Input
-            label={copy.login.emailLabel}
+            label={messages.login.emailLabel}
             name="email"
             type="email"
             autoComplete="email"
@@ -106,7 +106,7 @@ export function LoginScreen() {
             onChange={(event) => setEmail(event.target.value)}
           />
           <Input
-            label={copy.login.passwordLabel}
+            label={messages.login.passwordLabel}
             name="password"
             type="password"
             autoComplete={isSignup ? "new-password" : "current-password"}
@@ -114,7 +114,7 @@ export function LoginScreen() {
             minLength={isSignup ? MIN_PASSWORD : undefined}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            hint={isSignup ? copy.login.passwordHint(MIN_PASSWORD) : undefined}
+            hint={isSignup ? messages.login.passwordHint(MIN_PASSWORD) : undefined}
           />
 
           {error !== null && (
@@ -125,22 +125,22 @@ export function LoginScreen() {
 
           <Button type="submit" disabled={pending}>
             {pending
-              ? copy.login.submit.pending
+              ? messages.login.submit.pending
               : isSignup
-                ? copy.login.submit.signup
-                : copy.login.submit.signin}
+                ? messages.login.submit.signup
+                : messages.login.submit.signin}
           </Button>
         </form>
       </Card>
 
       <p className="text-center text-sm text-neutral-400">
-        {isSignup ? copy.login.switchPrompt.signup : copy.login.switchPrompt.signin}{" "}
+        {isSignup ? messages.login.switchPrompt.signup : messages.login.switchPrompt.signin}{" "}
         <button
           type="button"
           onClick={switchMode}
           className="font-medium text-emerald-400 underline-offset-4 hover:underline"
         >
-          {isSignup ? copy.login.switchAction.signup : copy.login.switchAction.signin}
+          {isSignup ? messages.login.switchAction.signup : messages.login.switchAction.signin}
         </button>
       </p>
     </main>

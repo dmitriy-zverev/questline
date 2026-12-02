@@ -4,7 +4,7 @@ import { Navigate, NavLink, Outlet, Route, Routes, useLocation } from "react-rou
 import { fetchHealth } from "./api/client";
 import { useAuth } from "./auth/AuthProvider";
 import { Button } from "./components/ui";
-import { copy } from "./copy";
+import { messages } from "./messages";
 import { LoginScreen } from "./screens/LoginScreen";
 import { TodayScreen } from "./screens/TodayScreen";
 import { WeekScreen } from "./screens/WeekScreen";
@@ -45,10 +45,10 @@ function ApiStatus() {
         aria-hidden="true"
       />
       {up
-        ? copy.shell.api.up
+        ? messages.shell.api.up
         : health.isPending
-          ? copy.shell.api.pending
-          : copy.shell.api.down}
+          ? messages.shell.api.pending
+          : messages.shell.api.down}
     </span>
   );
 }
@@ -62,9 +62,9 @@ function AppShell() {
       <aside className="hidden border-r border-neutral-900 p-5 md:flex md:flex-col md:gap-6">
         <div>
           <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-neutral-600">
-            {copy.app.kicker}
+            {messages.app.kicker}
           </p>
-          <p className="text-lg font-semibold tracking-tight text-neutral-100">{copy.app.name}</p>
+          <p className="text-lg font-semibold tracking-tight text-neutral-100">{messages.app.name}</p>
         </div>
 
         <nav className="flex flex-col gap-1 text-sm" aria-label="main">
@@ -74,15 +74,15 @@ function AppShell() {
               `rounded-lg px-3 py-2 ${isActive ? "bg-neutral-900 text-neutral-100" : "text-neutral-400 hover:text-neutral-200"}`
             }
           >
-            {copy.shell.nav.today}
+            {messages.shell.nav.today}
           </NavLink>
           <span
             aria-disabled="true"
-            title={copy.shell.weekTooltip}
+            title={messages.shell.weekTooltip}
             className="flex items-center justify-between rounded-lg px-3 py-2 text-neutral-600"
           >
-            {copy.shell.nav.week}{" "}
-            <span className="text-[10px] uppercase tracking-wide">{copy.shell.nav.soon}</span>
+            {messages.shell.nav.week}{" "}
+            <span className="text-[10px] uppercase tracking-wide">{messages.shell.nav.soon}</span>
           </span>
         </nav>
 
@@ -90,7 +90,7 @@ function AppShell() {
           <span className="truncate font-mono text-xs text-neutral-500">{user?.email}</span>
           <ApiStatus />
           <Button variant="ghost" onClick={() => void signOut()} className="w-full">
-            {copy.shell.signOut}
+            {messages.shell.signOut}
           </Button>
         </div>
       </aside>
@@ -98,14 +98,14 @@ function AppShell() {
       <div className="flex min-h-dvh flex-col">
         <header className="flex items-center justify-between gap-3 border-b border-neutral-900 px-5 py-3 md:hidden">
           <span className="text-sm font-semibold tracking-tight text-neutral-100">
-            {copy.app.name}
+            {messages.app.name}
           </span>
           <button
             type="button"
             onClick={() => void signOut()}
             className="min-h-11 rounded-lg px-3 text-sm text-neutral-400 hover:text-neutral-200"
           >
-            {copy.shell.signOut}
+            {messages.shell.signOut}
           </button>
         </header>
 
@@ -123,13 +123,13 @@ function AppShell() {
               `min-h-14 flex-1 text-center text-sm leading-[3.5rem] ${isActive ? "text-emerald-400" : "text-neutral-500"}`
             }
           >
-            {copy.shell.nav.today}
+            {messages.shell.nav.today}
           </NavLink>
           <span
             aria-disabled="true"
             className="min-h-14 flex-1 text-center text-sm leading-[3.5rem] text-neutral-700"
           >
-            {copy.shell.nav.week}
+            {messages.shell.nav.week}
           </span>
         </nav>
       </div>

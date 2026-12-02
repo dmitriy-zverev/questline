@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Cookie, HTTPException, Response, status
 from fastapi.responses import JSONResponse
 
-from questline import strings
+from questline import messages
 from questline.api.cookies import REFRESH_COOKIE, clear_refresh_cookie, set_refresh_cookie
 from questline.api.deps import CurrentUser, SessionDep
 from questline.api.schemas import (
@@ -39,7 +39,7 @@ async def register(payload: RegisterRequest, response: Response, session: Sessio
     except EmailAlreadyRegistered as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=strings.EMAIL_ALREADY_REGISTERED,
+            detail=messages.EMAIL_ALREADY_REGISTERED,
         ) from exc
     access, refresh = await auth_service.issue_tokens(session, user)
     set_refresh_cookie(response, refresh)
@@ -53,7 +53,7 @@ async def login(payload: LoginRequest, response: Response, session: SessionDep) 
     except InvalidCredentials as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=strings.INVALID_CREDENTIALS,
+            detail=messages.INVALID_CREDENTIALS,
         ) from exc
     access, refresh = await auth_service.issue_tokens(session, user)
     set_refresh_cookie(response, refresh)
@@ -69,14 +69,14 @@ async def refresh(
     if refresh_token is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=strings.MISSING_REFRESH_TOKEN,
+            detail=messages.MISSING_REFRESH_TOKEN,
         )
     try:
         access, new_refresh = await auth_service.rotate_tokens(session, refresh_token)
     except RefreshTokenReuse:
-        return _rejected(strings.REFRESH_REUSE_DETECTED)
+        return _rejected(messages.REFRESH_REUSE_DETECTED)
     except InvalidRefreshToken:
-        return _rejected(strings.INVALID_REFRESH_TOKEN)
+        return _rejected(messages.INVALID_REFRESH_TOKEN)
     set_refresh_cookie(response, new_refresh)
     return TokenPair(access_token=access)
 

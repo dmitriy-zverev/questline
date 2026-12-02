@@ -1,6 +1,6 @@
-"""Every user-facing string the API can emit.
+"""Every message the API sends to a person.
 
-Rule: no literal copy in routers, services or middleware. A message that an operator may want to
+Rule: no literal text in routers, services or middleware. A message that an operator may want to
 change per environment stays overridable through `Settings`, whose defaults point back here; every
 other message is a constant in this module.
 

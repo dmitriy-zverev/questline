@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from questline import strings
+from questline import messages
 from questline.infrastructure.settings import Settings
 
 
@@ -32,8 +32,8 @@ def test_allow_origins_accepts_a_comma_separated_list() -> None:
 
 def test_app_metadata_defaults_come_from_the_strings_module() -> None:
     settings = make_settings()
-    assert settings.app_title == strings.APP_TITLE
-    assert settings.app_description == strings.APP_DESCRIPTION
+    assert settings.app_title == messages.APP_TITLE
+    assert settings.app_description == messages.APP_DESCRIPTION
 
 
 def test_app_metadata_is_overridable() -> None:

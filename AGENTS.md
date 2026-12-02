@@ -86,8 +86,8 @@ The repository is public. Anything committed becomes permanent and searchable.
 
 ## Text
 
-- User-facing copy lives in `src/questline/strings.py` (API) and `frontend/src/copy.ts` (SPA).
-- Values that may differ per environment live in `Settings`, with defaults pointing at the strings
+- User-facing text lives in `src/questline/messages.py` (API) and `frontend/src/messages.ts` (SPA).
+- Values that may differ per environment live in `Settings`, with defaults pointing at the messages
   module. Never inline a message in a router, service or component.
 - Tests assert the text a caller sees, not the constant that produced it.
 
@@ -104,5 +104,5 @@ The repository is public. Anything committed becomes permanent and searchable.
 ## Style
 
 Full rules: `docs/CODING-STANDARDS.md`. The short version: full type hints, no `Any` without a
-comment, no bare `except`, no business logic in routers, no literal copy at call sites, no mocks for
+comment, no bare `except`, no business logic in routers, no literal text at call sites, no mocks for
 the database, 100-char lines, ruff and pyright clean.

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import * as api from "../api/client";
-import { copy } from "../copy";
+import { messages } from "../messages";
 import type { User } from "../api/client";
 
 type AuthState =
@@ -37,7 +37,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     // A failed refresh anywhere in the app lands here, not in a random screen.
-    api.onAuthLost(() => setState({ status: "anonymous", notice: copy.login.errors.sessionEnded }));
+    api.onAuthLost(() => setState({ status: "anonymous", notice: messages.login.errors.sessionEnded }));
   }, []);
 
   const signIn = useCallback(async (email: string, password: string) => {

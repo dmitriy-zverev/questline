@@ -1,7 +1,7 @@
 from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from questline import strings
+from questline import messages
 
 _DEV_SECRET = "dev-only-secret-change-me-32-chars-min"
 
@@ -19,8 +19,8 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     allow_origins: list[str] = ["http://localhost:5173"]
 
-    app_title: str = strings.APP_TITLE
-    app_description: str = strings.APP_DESCRIPTION
+    app_title: str = messages.APP_TITLE
+    app_description: str = messages.APP_DESCRIPTION
 
     database_url: str = "postgresql+asyncpg://questline:questline@localhost:5435/questline"
 
