@@ -76,3 +76,10 @@ async def client(engine) -> AsyncIterator[AsyncClient]:
 @pytest.fixture
 def credentials() -> dict[str, str]:
     return {"email": "tester@example.com", "password": "correct horse battery"}
+
+
+@pytest.fixture
+async def auth_headers(client: AsyncClient, credentials: dict[str, str]) -> dict[str, str]:
+    response = await client.post("/auth/register", json=credentials)
+    token = response.json()["access_token"]
+    return {"authorization": f"Bearer {token}"}
