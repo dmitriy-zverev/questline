@@ -70,11 +70,9 @@ Next: quest templates, `/quests/today`, completions + evidence, judge, XP ledger
 
 ## Docs
 
-- `AGENTS.md` — instructions for AI agents (review protocol, invariants, host constraints)
+- `AGENTS.md` — instructions for AI agents (layering, invariants, public-repo rules)
 - `docs/CODING-STANDARDS.md` — layering, DB, async, errors, testing, git rules
-- `docs/WORKFLOW.md` — how we work: the per-feature loop and the rules that make it practice
-- `docs/deployment.md` — how the VPS setup is wired (Caddy, DNS, secrets, rollback)
+- `docs/deployment.md` — topology, configuration, deploy and rollback
 - `docs/api-coverage.md` — every endpoint × test × client × browser flow
-- `docs/learning-log.md` — one entry per merged PR
 - `docs/adr/` — architecture decision records
 - `BACKLOG.md` — everything explicitly deferred

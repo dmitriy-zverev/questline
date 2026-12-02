@@ -1,45 +1,31 @@
 # Deployment
 
-Live at **https://questline.dvzverev.ru** (Let's Encrypt, auto-renewed by Caddy).
+Live at **https://questline.dvzverev.ru** (TLS terminated by a Caddy reverse proxy on the same host).
 
 ## Shape
 
 ```
-Internet :443
-  └── mayak-caddy-1  (owns 80/443 on the host, serves mayak / reppy / dvzverev.ru / questline)
-        └── questline-web-1:80     (static SPA + /api proxy, Caddyfile in this repo)
-              └── questline-api-1:8000   (questline_default network)
-                    └── questline-db-1:5432  (postgres, volume questline_questline_pgdata)
+:443  edge proxy (TLS, certificates)
+        └── web:80        static SPA + /api proxy, built from the Caddyfile in this repo
+              └── api:8000      FastAPI (publishes 127.0.0.1:8001 for debugging)
+                    └── db:5432      PostgreSQL, volume questline_pgdata
 ```
 
-The API container also publishes `127.0.0.1:8001` for debugging via SSH tunnel; nothing else on the
-host can reach it.
+The API container also publishes `127.0.0.1:8001` so it can be reached over an SSH tunnel; nothing
+else on the host can.
 
-## One-time host setup (already done)
+## Configuration
 
-1. `/opt/questline` owned by `zverev`, populated by `deploy/deploy.sh`.
-2. `.env.production` generated on the server (never in git):
-   `APP_ENV=production`, `LOG_LEVEL=INFO`, `JWT_SECRET`, `POSTGRES_DB`, `POSTGRES_USER`,
-   `POSTGRES_PASSWORD`.
-3. Caddy site block added to `/opt/mayak/deploy/Caddyfile` (backup:
-   `Caddyfile.bak-20261130-questline`), and `mayak-caddy-1` joined to the `questline_default`
-   network:
+Production config lives in `.env.production` on the server, never in git:
 
-   ```caddyfile
-   questline.dvzverev.ru {
-       encode zstd gzip
-       reverse_proxy questline-web-1:80
-   }
-   ```
+| Variable | Purpose |
+|---|---|
+| `APP_ENV` | must be `production`; the settings model refuses the development JWT secret when set |
+| `LOG_LEVEL` | `INFO` in production |
+| `JWT_SECRET` | signing key, at least 32 characters |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | database credentials |
 
-   `questline-web-1` serves `frontend/dist` and proxies `/api/*` to `questline-api-1:8000`
-   using the `Caddyfile` committed in this repo, so routing rules live in version control
-   rather than on the host.
-
-   `docker network connect questline_default mayak-caddy-1`
-   (`deploy.sh` re-runs this, so a recreated network self-heals.)
-
-4. DNS: `questline.dvzverev.ru A 82.202.136.235`.
+`deploy/deploy.sh` generates the file on first run with random values and leaves it alone afterwards.
 
 ## Deploying a change
 
@@ -47,33 +33,36 @@ host can reach it.
 ./deploy/deploy.sh
 ```
 
-rsync → build → `up -d` → poll `/health` for 60 s → print logs on failure. Migrations run on
-container start, before uvicorn.
+Builds the SPA locally (not on the server), rsyncs the repository and `frontend/dist`, rebuilds the
+API image, brings the stack up, and polls `/health` for 60 s, printing logs on failure. Migrations
+run on container start, before uvicorn.
 
-## Reloading Caddy
+## Reverse proxy
 
-`admin off` is set in mayak's global block, so `caddy reload` is unavailable. Validate, then
-restart the container (graceful, ~2 s, certificates persist in `mayak_caddy_data`):
+The site is served by a shared edge proxy on the host. Its site block points at `web:80`; the
+`/api` routing lives in the `Caddyfile` committed here, so path rules are versioned with the code.
+
+If the edge proxy config changes, validate before restarting it:
 
 ```bash
-docker exec mayak-caddy-1 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-docker restart mayak-caddy-1
+docker exec <edge-proxy-container> caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+docker restart <edge-proxy-container>
 ```
 
 ## Rollback
 
+The previous API image stays on the host for one deploy:
+
 ```bash
-# previous image is still on the host for one deploy
-ssh cloudru 'cd /opt/questline && docker compose --env-file .env.production -f compose.prod.yaml up -d --no-build api'
-# or restore Caddy
-ssh cloudru 'cp /opt/mayak/deploy/Caddyfile.bak-20261130-questline /opt/mayak/deploy/Caddyfile && docker restart mayak-caddy-1'
+docker compose --env-file .env.production -f compose.prod.yaml up -d --no-build api
 ```
 
-## Known constraints of this box
+For the frontend, check out the previous commit and re-run `./deploy/deploy.sh` — the SPA is static
+files, so the rollback is the same command with different content.
 
-- 1 vCPU / 2 GB, shared with mayak and reppy. Current questline footprint: api ~70 MB, db ~40 MB;
-  limits are 384 MB and 512 MB.
-- **ghcr.io pulls fail here.** The Dockerfile must not use `ghcr.io` base images — it installs
-  dependencies with pip from PyPI instead of uv.
-- curl from inside the host to `https://questline.dvzverev.ru` works; some local resolvers cache the
-  subdomain for a while after the first lookup.
+## Host notes
+
+- The box is small (1 vCPU). SPA builds happen on the developer machine, and container memory
+  limits are set in `compose.prod.yaml`.
+- Base images come from Docker Hub. Registry mirrors that are unreachable from the host must not
+  appear in the Dockerfile.

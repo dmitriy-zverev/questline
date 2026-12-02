@@ -6,9 +6,9 @@
 
 ## Context
 
-The API is live and typed, but there is no UI. The owner is solo, has ~14 h/week, and the
-frontend is a delivery vehicle, not the interview subject: the goal is "fast, crisp, and cheap to
-maintain by one person", not maximum expressiveness. The product is entirely behind login, so
+The API is live and typed, but there is no UI. The project is maintained by one person, so the
+frontend is a delivery vehicle: the goal is "fast, crisp, and cheap to maintain by one person",
+not maximum expressiveness. The product is entirely behind login, so
 SEO and public rendering do not matter.
 
 ## Decisions
@@ -59,4 +59,4 @@ SEO and public rendering do not matter.
 - **Vercel / Cloudflare Pages** — a second deploy target and cross-site cookies for zero benefit.
 - **MUI/Chakra** — a theme to fight and 200+ KB of components for four primitives.
 - **Redux/Zustand** — server state belongs in the query cache.
-- **tRPC** — the API is the interview artifact; it stays a plain, documented HTTP contract.
+- **tRPC** — the API stays a plain, documented HTTP contract that any client can consume.

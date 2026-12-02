@@ -5,8 +5,7 @@
 
 ## Context
 
-Nine weeks, ~10–18 h/week, solo, target = middle Python backend role in the RU market. Every extra
-feature is a week of interview prep not done.
+Nine weeks of solo work. Every extra feature delays the first usable release by roughly a week.
 
 ## Decision
 

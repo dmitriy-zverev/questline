@@ -115,6 +115,21 @@ HTTP mapping used in this codebase:
 ## Docs
 
 - Decision with alternatives → `docs/adr/NNNN-title.md` (context, decision, consequences).
-- Shipped work → one row in `docs/learning-log.md`.
-- Explain-back note every Thursday → `docs/notes/YYYY-MM-DD-topic.md`.
+- Endpoint changes → update `docs/api-coverage.md` (test, client, browser flow).
 - README states the frozen v1 contract; keep it true or change it deliberately.
+- Working notes that are not part of the product live in `docs/private/`, which is gitignored.
+
+## Public repository
+
+This repository is public and its history is permanent.
+
+- **Describe the software, not the environment.** No server addresses, SSH aliases, hostnames of
+  other services, neighbouring container names, backup paths, or what else the machine runs.
+- **No personal or process context.** No notes about learning, interviews, hiring, hours, plans, or
+  who reviews what.
+- **No real values in examples.** `.env.example` holds placeholders; test fixtures use obviously
+  fake data; generated accounts use plus-addressed throwaway addresses rather than a real person's.
+- **No artifacts committed.** Screenshots, traces, coverage reports and build output are gitignored
+  or produced in CI only.
+- **Assume every line is quotable.** If a comment would look out of place in a public code review,
+  it belongs in `docs/private/` instead.

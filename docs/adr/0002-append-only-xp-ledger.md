@@ -30,7 +30,8 @@ Corrections are new rows with a negative `delta`, referencing the row they corre
 
 - Idempotency is enforceable: `UNIQUE (source_type, source_id, reason)` makes double-award on retry
   impossible.
-- Every number on screen is explainable by replaying the ledger — including in an interview.
+- Every number on screen is explainable by replaying the ledger, which is what makes corrections
+  safe: nothing is overwritten.
 - Reads are more expensive than a counter; mitigated by an index on `(owner_id, local_date)` and,
   if needed later, a materialized projection. Not before it hurts.
 - The boss has no `hp` column: its HP is a rule (`7 × daily_target_xp`), its damage is

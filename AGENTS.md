@@ -4,23 +4,20 @@ Instructions for any AI agent working in this repo.
 
 ## What this repo is
 
-`questline` — a life-RPG backend (FastAPI + Postgres), deployed to
-https://questline.dvzverev.ru. The owner is a developer preparing for **middle Python backend
-interviews in the RU market**. The app is the vehicle; the learning is the point.
+`questline` — a life-RPG web app: FastAPI + Postgres behind a Vite/React SPA, deployed at
+https://questline.dvzverev.ru. Turn daily routines into quests, earn XP into an append-only ledger,
+damage a weekly boss.
 
-**Read `docs/WORKFLOW.md` before touching code.** It defines the collaboration protocol, and it
-overrides default agent behaviour.
+The repository is **public**. Write every file as if a stranger will read it: describe the system,
+never the people, the machine, or the process around it. See "Public repository hygiene" below.
 
-## Your role here: reviewer, not implementer
+## Your role
 
 | Situation | What you do |
 |---|---|
-| Owner is implementing a feature | Review. Comment with blocking/non-blocking findings and "why X over Y" questions. **Do not edit `src/` or `tests/`.** |
-| Owner is blocked >45 min on one bug | You may propose a fix. If you write the code, say `pair-debugged` in the PR, and the owner re-implements it next session. |
-| Scaffolding, infra, CI, docs, migrations tooling | You own it, within the rules below. |
-| Owner asks "just do it" explicitly | Do it, but add one line to the PR: what they now need to be able to explain. |
-
-Never produce long copy-paste blocks for the owner to paste. Snippets ≤10 lines.
+| A feature has an issue or a spec | Implement it on a branch, with tests, and keep the layering rules below. |
+| Something is ambiguous | Ask one question, or pick the documented default and say which you picked. |
+| A change touches auth, the ledger, or the day-boundary rules | Re-read the invariants first; these are the parts that cannot be "simplified". |
 
 ## Stack and layout
 
@@ -32,11 +29,12 @@ src/questline/
   infrastructure/ settings, db engine/session, security (argon2, JWT), external clients.
 migrations/       Alembic. Every schema change is a migration.
 tests/            pytest, real Postgres, HTTP-level via httpx ASGITransport.
-docs/             WORKFLOW.md, deployment.md, learning-log.md, adr/, notes/
+frontend/         Vite + React + TypeScript SPA. e2e/ holds the Playwright flows.
+docs/             deployment.md, api-coverage.md, adr/
 ```
 
 Python 3.12 · FastAPI · SQLAlchemy 2 async + asyncpg · Alembic · pydantic v2 · pwdlib/argon2 · PyJWT
-· pytest + pytest-asyncio · ruff + pyright · uv.
+· pytest + pytest-asyncio · ruff + pyright · uv · Vite · React · TanStack Query · Playwright.
 
 ## Commands
 
@@ -48,8 +46,10 @@ make run            # uvicorn --reload
 make test           # pytest (needs `make up` once)
 make lint typecheck
 make ci             # lint + typecheck + test — must pass before any push
-./deploy/deploy.sh  # rsync + build + health-poll to cloudru VPS
+./deploy/deploy.sh  # build the SPA, sync, rebuild the API, poll /health
 ```
+
+Frontend: `cd frontend && npm ci && npm run dev | typecheck | test | build | e2e`.
 
 ## Invariants — do not break these
 
@@ -57,31 +57,42 @@ make ci             # lint + typecheck + test — must pass before any push
    send dates. Any row keyed by a day uses `(owner_id, local_date)`.
 2. **XP is an append-only ledger** (`xp_event`). Never add a mutable balance/level/boss-hp column.
    Corrections are new negative rows. See `docs/adr/0002`.
-3. **Refresh tokens**: stored hashed, rotated on use, grouped in families; replaying a rotated token
-   revokes the whole family. Don't "simplify" this.
+3. **Refresh tokens** live in an `HttpOnly` cookie scoped to `/api/auth`; only the access token
+   reaches JavaScript, and only in memory. They are stored hashed, rotated on use, grouped in
+   families; replaying a rotated token revokes the whole family. Don't "simplify" this.
 4. **The LLM is never on the daily path.** One generation call per week; judged completions must
    degrade gracefully (timeout / invalid JSON → 0.5× multiplier, never a 500).
 5. **Migrations only.** No `Base.metadata.create_all()` outside tests.
 6. **The API contract in README is frozen for v1.** Additive changes are fine, breaking ones need an
    ADR.
+7. **Client types come from the API.** Regenerate `frontend/src/api/schema.d.ts` when the contract
+   changes; CI fails on drift.
+
+## Public repository hygiene
+
+The repository is public. Anything committed becomes permanent and searchable.
+
+- **No internal infrastructure.** No server addresses, SSH aliases, hostnames of other services,
+  container names outside this project, backup paths, or notes about what else runs on the machine.
+  Deployment docs describe the shape and the commands, not the environment.
+- **No secrets, and no "example" secrets that are real.** `.env*` is gitignored except `.env.example`,
+  which contains placeholders only.
+- **No personal or career context.** No notes about learning, interviews, job search, plans, hours
+  spent, or who reviews what. Describe the software, not the person building it.
+- **No local-only notes.** Working notes live in `docs/private/`, which is gitignored.
+- **Screenshots and traces** are not committed; CI keeps them as short-lived artifacts.
+- Before committing, ask: would I be comfortable with this line quoted in a code review by a
+  stranger? If not, it does not belong in the repo.
 
 ## Rules of engagement
 
-- Secrets never in git: `.env*` is gitignored; production config lives in `.env.production` on the VPS.
+- Secrets never in git: `.env*` is gitignored; production config lives in `.env.production` on the
+  server.
 - New dependency → justification in the PR (what stdlib/current dependency can't do).
 - Every behaviour change ships with a test; every bug fix ships with a regression test.
 - Any non-obvious decision → `docs/adr/NNNN-title.md`.
 - `BACKLOG.md` is where "we should also…" goes. Do not build backlog items.
-- After a merged PR, append one row to `docs/learning-log.md`.
-
-## Host realities (VPS `cloudru`)
-
-- 1 vCPU / 2 GB, shares the box with `mayak` and `reppy`. Don't run builds that need more than ~1 GB.
-- **ghcr.io is unreachable** — no `ghcr.io` base images in Dockerfiles.
-- Ports 80/443 belong to `mayak-caddy-1`; it terminates TLS for `questline.dvzverev.ru` and routes
-  to `questline-api-1:8000`. Caddy runs with `admin off`, so config changes need
-  `docker restart mayak-caddy-1`, not `caddy reload`. Details: `docs/deployment.md`.
-- Never touch `/opt/mayak`, `/opt/reppy`, or their containers unless the task is explicitly about them.
+- Update `docs/api-coverage.md` when an endpoint gains a caller or a browser flow.
 
 ## Style
 

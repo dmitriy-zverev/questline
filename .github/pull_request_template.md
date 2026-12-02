@@ -8,12 +8,8 @@
 
 ## How
 
-<!-- The decisions you made and the alternatives you rejected. This section is what an
-     interviewer would ask about, so write it as if they will read it. -->
-
-## What I learned
-
-<!-- Honest. "Nothing" is a valid answer if the PR was mechanical. -->
+<!-- The decisions you made and the alternatives you rejected: the data model, the status codes,
+     the failure modes. This is the section a reviewer reads first. -->
 
 ## Open question
 
@@ -22,7 +18,7 @@
 ## Checklist
 
 - [ ] Contract/test written before the implementation
-- [ ] `make ci` green locally
+- [ ] `make ci` green locally (and `npm run typecheck && npm test` for frontend changes)
 - [ ] Migration included if the schema changed
 - [ ] Failure mode considered (DB down, LLM down, bad input)
-- [ ] Entry added to `docs/learning-log.md`
+- [ ] `docs/api-coverage.md` updated if an endpoint gained a caller or a flow
