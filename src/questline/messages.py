@@ -30,6 +30,16 @@ INVALID_OR_EXPIRED_TOKEN = "Invalid or expired token"
 USER_NO_LONGER_EXISTS = "User no longer exists"
 
 
+# --- quest templates ---------------------------------------------------------
+
+TEMPLATE_LIMIT_REACHED = "Template limit reached"
+TEMPLATE_NOT_FOUND = "Quest template not found"
+
+
 # --- operations --------------------------------------------------------------
 
 DATABASE_UNAVAILABLE = "database unavailable"
+
+# --- quest templates ---------------------------------------------------------
+
+QUEST_TEMPLATES_INVALID_DATA = "Invalid data. Check your payload"
