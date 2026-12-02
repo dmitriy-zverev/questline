@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
@@ -37,6 +39,21 @@ def test_app_metadata_defaults_come_from_the_strings_module() -> None:
 def test_app_metadata_is_overridable() -> None:
     settings = make_settings(app_title="Something else")
     assert settings.app_title == "Something else"
+
+
+def test_env_example_documents_every_setting() -> None:
+    """A new setting that nobody documents is invisible to whoever deploys it."""
+    lines = (Path(__file__).resolve().parents[1] / ".env.example").read_text().splitlines()
+    documented = {
+        line.split("=", 1)[0].strip().removeprefix("#").strip()
+        for line in lines
+        if line.strip().lstrip("# ").split("=", 1)[0].isupper() and "=" in line
+    }
+    fields = {name.upper() for name in Settings.model_fields}
+    known = fields | {"TEST_DATABASE_URL"}
+
+    assert fields <= documented, fields - documented
+    assert documented <= known, documented - known
 
 
 def test_short_secret_is_rejected() -> None:
