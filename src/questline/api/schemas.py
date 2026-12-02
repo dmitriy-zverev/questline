@@ -1,12 +1,4 @@
-"""Request and response bodies.
-
-Field constraints are declared once as `Annotated` aliases at the top of this module and reused by
-every model that shares the rule. A constraint written inline in a class is a copy: it drifts the
-moment the second model needs the same field.
-
-Aliases describe the value, not the endpoint: `QuestTitle` is "a quest title", whatever it is used
-for. Endpoint-specific models only say which aliases they take and whether a field is optional.
-"""
+"""Request and response bodies. Field rules live in the `Annotated` aliases below."""
 
 from datetime import datetime
 from typing import Annotated
@@ -33,8 +25,6 @@ def _fold_case(value: str) -> str:
     return value.lower()
 
 
-# Normalisation happens here, once: whitespace is transport, case is identity.
-# Anything downstream — services, queries, the database — sees the canonical form.
 Email = Annotated[
     EmailStr,
     BeforeValidator(_strip),

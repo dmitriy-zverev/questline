@@ -23,7 +23,6 @@ from questline.infrastructure.settings import settings
 
 
 async def register_user(session: AsyncSession, email: str, password: str) -> User:
-    # `email` arrives canonical: the request schema strips and folds the case.
     user = User(email=email, password_hash=hash_password(password))
     session.add(user)
     try:

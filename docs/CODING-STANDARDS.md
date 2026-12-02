@@ -13,7 +13,12 @@ covers the code.
   `from x import *`, no conditional imports except `TYPE_CHECKING`.
 - **No mutable default arguments.** No `dict`/`list` as default parameter values.
 - **Early returns** over deep nesting; max ~40 lines per function. If longer, it's two functions.
-- **Comments explain *why***, not what. A comment that restates the code is deleted in review.
+- **Comments explain *why***, not what. The test: delete the line and re-read the code. If nothing
+  is lost, the comment was noise — delete it. A comment earns its place only by recording a reason,
+  a trade-off, or a constraint the code cannot show (why the cookie path is `/api/auth`, why the
+  refresh is deduplicated, why a dummy hash is verified for unknown users).
+- **No comment that describes the layer you are in.** "the service normalises the email", "the
+  router calls the service", "this is the request body" — the file and the types already say it.
 
 ## Layering
 

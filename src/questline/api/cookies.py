@@ -12,7 +12,6 @@ _SECONDS_PER_DAY = 24 * 60 * 60
 
 
 def set_refresh_cookie(response: Response, token: str) -> None:
-    """Hand the refresh token to the browser; only the HTTP layer decides where it lives."""
     response.set_cookie(
         key=REFRESH_COOKIE,
         value=token,
