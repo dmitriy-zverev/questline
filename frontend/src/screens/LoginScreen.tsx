@@ -48,9 +48,9 @@ export function LoginScreen() {
     setPending(true);
     try {
       if (mode === "signup") {
-        await signUp(email.trim(), password);
+        await signUp(email, password);
       } else {
-        await signIn(email.trim(), password);
+        await signIn(email, password);
       }
     } catch (caught) {
       setError(messageFor(caught, mode));

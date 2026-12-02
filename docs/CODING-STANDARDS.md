@@ -117,6 +117,43 @@ Two homes for text, and nothing in between:
 - Before adding a piece of text, ask: could this differ between development and production? If yes
   it is configuration; if no it is a message. Both have a home; the call site has neither.
 
+## Schemas
+
+Field rules are declared **once**, as `Annotated` aliases at the top of `api/schemas.py`, and composed
+by the models:
+
+```python
+QuestTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+XpReward = Annotated[int, Field(ge=1, le=200)]
+
+
+class QuestTemplateCreate(BaseModel):
+    title: QuestTitle
+    xp_reward: XpReward
+```
+
+- **Name the alias after the value**, not the endpoint: `Email`, `QuestTitle`, `XpReward`. A second
+  model that needs the same rule imports the alias; it does not restate the numbers.
+- **`Field(...)` inside a class body is a copy.** It drifts the moment another model needs the same
+  constraint, and review cannot see that the two disagree without diffing them by eye.
+- **Use `StringConstraints(strip_whitespace=True, ...)` for human input.** Stripping runs before the
+  length check, so `"   "` fails `min_length=1` instead of passing as three characters.
+- **Optional means `T | None = None`.** Never make a field required and then accept an empty string.
+- **Create, update and read are separate models.** The update model makes every field optional so a
+  PATCH can send a subset; reusing the create model forces callers to send everything.
+- **Read models set `from_attributes=True`** and never inherit from request models. The response
+  shape is the contract; the request shape is an input filter.
+- **Aliases carry the rule, defaults belong to the parameter**: `limit: PageLimit = 20`.
+- **Path spelling**: with `APIRouter(prefix="/quest-templates")`, declare `@router.post("")`. A
+  `"/"` path makes the real URL `/quest-templates/` and `POST /quest-templates` answers 307.
+- **Normalise once, at the boundary.** Whitespace and case folding belong to the alias
+  (`BeforeValidator`/`AfterValidator` on `Email`), never to the service, the query or the client.
+  Services receive canonical values and must not call `.strip().lower()` again: a second
+  normalisation is a second rule, and the two eventually disagree about some input.
+- **Do not normalise on the client as a substitute.** The browser may help the person type, but the
+  API canonicalises what it receives; a value that reaches a service unnormalised is a bug in the
+  schema, not a service problem.
+
 ## API conventions
 
 - JSON in, JSON out, `snake_case` fields, ISO-8601 UTC timestamps with offset.

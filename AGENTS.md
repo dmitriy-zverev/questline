@@ -104,5 +104,6 @@ The repository is public. Anything committed becomes permanent and searchable.
 ## Style
 
 Full rules: `docs/CODING-STANDARDS.md`. The short version: full type hints, no `Any` without a
-comment, no bare `except`, no business logic in routers, no literal text at call sites, no mocks for
-the database, 100-char lines, ruff and pyright clean.
+comment, no bare `except`, no business logic in routers, no literal text at call sites, schema
+constraints as `Annotated` aliases, no mocks for the database, 100-char lines, ruff and pyright
+clean.
