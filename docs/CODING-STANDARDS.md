@@ -55,6 +55,15 @@ Violations look like: a router doing `session.execute(select(...))`, or a servic
   impossible to drop later.
 - **Every FK used in a filter has an index.** Every hot query has an index that matches its
   `WHERE`/`ORDER BY` order.
+- **Check the prefix before adding an index.** A composite `(user_id, created_at DESC, id DESC)`
+  already serves `WHERE user_id = ?`; a second index on `user_id` is a duplicate prefix that costs
+  writes and cache. Before adding one, run `EXPLAIN (ANALYZE, BUFFERS)` and look for `Index Only
+  Scan` with `Heap Fetches: 0` — that is the evidence, not intuition. A fresh row set without
+  `VACUUM` will show a `Bitmap Heap Scan` instead, which is a visibility-map artifact, not a missing
+  index.
+- **The model declares relationships; the migration declares indexes.** Marking a column
+  `index=True` while the migration creates a composite index is drift: autogenerate will want a
+  second index forever. Put the index in one place and comment why.
 - **Transactions**: one `commit()` per request, at the service boundary. No implicit/nested commits.
   Write it as `async with transaction(session): …` (`infrastructure/db.py`): it commits once on
   success and rolls back on any exception, including cancellation.

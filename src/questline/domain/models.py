@@ -44,7 +44,10 @@ class QuestTemplate(Base):
     id: Mapped[UUID] = mapped_column(
         Uuid(), primary_key=True, server_default=text("gen_random_uuid()")
     )
-    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    # The migration owns the index: (user_id, created_at DESC, id DESC) serves both
+    # the count for the cap and the newest-first list. A second single-column index
+    # on user_id would be a duplicate prefix.
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     title: Mapped[str] = mapped_column(String(120))
     notes: Mapped[str | None] = mapped_column(String(2000), default=None)
     xp_reward: Mapped[int] = mapped_column(Integer())
