@@ -7,7 +7,7 @@
 # Every run registers a fresh user, so it is safe to repeat against a dev database.
 set -euo pipefail
 
-BASE_URL="${BASE_URL:-http://localhost:8000}"
+BASE_URL="${BASE_URL:-http://127.0.0.1:8000}"
 EMAIL="smoke-$(date +%s)-$RANDOM@example.com"
 PASSWORD="correct horse battery"
 JAR="$(mktemp)"
