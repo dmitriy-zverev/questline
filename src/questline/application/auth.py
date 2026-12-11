@@ -12,6 +12,7 @@ from questline.domain.errors import (
     RefreshTokenReuse,
 )
 from questline.domain.models import RefreshToken, User
+from questline.infrastructure.db import transaction
 from questline.infrastructure.security import (
     create_access_token,
     hash_password,
@@ -22,24 +23,18 @@ from questline.infrastructure.security import (
 from questline.infrastructure.settings import settings
 
 
-def normalize_email(email: str) -> str:
-    return email.strip().lower()
-
-
 async def register_user(session: AsyncSession, email: str, password: str) -> User:
-    normalized = normalize_email(email)
-    user = User(email=normalized, password_hash=hash_password(password))
-    session.add(user)
+    user = User(email=email, password_hash=hash_password(password))
     try:
-        await session.commit()
+        async with transaction(session):
+            session.add(user)
     except IntegrityError as exc:
-        await session.rollback()
-        raise EmailAlreadyRegistered(normalized) from exc
+        raise EmailAlreadyRegistered(email) from exc
     return user
 
 
 async def authenticate(session: AsyncSession, email: str, password: str) -> User:
-    user = await session.scalar(select(User).where(User.email == normalize_email(email)))
+    user = await session.scalar(select(User).where(User.email == email))
     # Verify against a dummy hash when the user is unknown, so timing does not
     # reveal which emails exist.
     if user is None:

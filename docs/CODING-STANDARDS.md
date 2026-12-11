@@ -13,7 +13,12 @@ covers the code.
   `from x import *`, no conditional imports except `TYPE_CHECKING`.
 - **No mutable default arguments.** No `dict`/`list` as default parameter values.
 - **Early returns** over deep nesting; max ~40 lines per function. If longer, it's two functions.
-- **Comments explain *why***, not what. A comment that restates the code is deleted in review.
+- **Comments explain *why***, not what. The test: delete the line and re-read the code. If nothing
+  is lost, the comment was noise — delete it. A comment earns its place only by recording a reason,
+  a trade-off, or a constraint the code cannot show (why the cookie path is `/api/auth`, why the
+  refresh is deduplicated, why a dummy hash is verified for unknown users).
+- **No comment that describes the layer you are in.** "the service normalises the email", "the
+  router calls the service", "this is the request body" — the file and the types already say it.
 
 ## Layering
 
@@ -32,6 +37,14 @@ api  ->  application  ->  domain / infrastructure
 Violations look like: a router doing `session.execute(select(...))`, or a service importing
 `fastapi.HTTPException`.
 
+- **Routers unpack the request model; services never receive it.** `register_user(session,
+  payload)` ties the application layer to the HTTP schema: a rename there edits two layers, and a
+  field added for the client silently appears in the service. Pass values.
+- **Call with keywords when two arguments share a type.** `(session, password, email)` compiles and
+  fails at runtime; `email=…, password=…` does not.
+- If a service genuinely needs five or more values, introduce a dataclass command in `application/`.
+  The pydantic request model stays out of it either way.
+
 ## Database
 
 - **Alembic only.** `make revision m="..."` then read the generated file — autogenerate misses
@@ -42,7 +55,24 @@ Violations look like: a router doing `session.execute(select(...))`, or a servic
   impossible to drop later.
 - **Every FK used in a filter has an index.** Every hot query has an index that matches its
   `WHERE`/`ORDER BY` order.
+- **Check the prefix before adding an index.** A composite `(user_id, created_at DESC, id DESC)`
+  already serves `WHERE user_id = ?`; a second index on `user_id` is a duplicate prefix that costs
+  writes and cache. Before adding one, run `EXPLAIN (ANALYZE, BUFFERS)` and look for `Index Only
+  Scan` with `Heap Fetches: 0` — that is the evidence, not intuition. A fresh row set without
+  `VACUUM` will show a `Bitmap Heap Scan` instead, which is a visibility-map artifact, not a missing
+  index.
+- **The model declares relationships; the migration declares indexes.** Marking a column
+  `index=True` while the migration creates a composite index is drift: autogenerate will want a
+  second index forever. Put the index in one place and comment why.
 - **Transactions**: one `commit()` per request, at the service boundary. No implicit/nested commits.
+  Write it as `async with transaction(session): …` (`infrastructure/db.py`): it commits once on
+  success and rolls back on any exception, including cancellation.
+- **A transaction does not translate errors.** The helper re-raises, and the service maps the
+  specific failure it understands (`IntegrityError` → `EmailAlreadyRegistered`) at the call site,
+  because only the caller knows which constraint was violated. A helper that turns every failure
+  into one domain error throws away the information the caller needs.
+- **Never nest.** A service called by another service takes the session and does not open its own
+  transaction; the outermost service owns the commit.
 - **No N+1**: use `selectinload`/`joinedload` explicitly and say so in a comment when it matters.
 - **Append-only tables** (`xp_event`, `llm_call`): never `UPDATE`, never `DELETE`. Corrections are new
   rows.
@@ -53,6 +83,8 @@ Violations look like: a router doing `session.execute(select(...))`, or a servic
 - Don't hold a DB session across an `await` on an external API call — fetch, close, then call, then
   write. (v1 rule: read what you need, release, call the LLM, then write.)
 - `asyncio.gather` only for genuinely independent calls; otherwise sequential is clearer.
+- An `@asynccontextmanager` is annotated `-> AsyncGenerator[T, None]`. `AsyncIterator` still works at
+  runtime but is deprecated in the typeshed stubs, and the editor will say so forever.
 
 ## Errors
 
@@ -116,6 +148,43 @@ Two homes for text, and nothing in between:
   never emails, tokens, evidence text or prompts.
 - Before adding a piece of text, ask: could this differ between development and production? If yes
   it is configuration; if no it is a message. Both have a home; the call site has neither.
+
+## Schemas
+
+Field rules are declared **once**, as `Annotated` aliases at the top of `api/schemas.py`, and composed
+by the models:
+
+```python
+QuestTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+XpReward = Annotated[int, Field(ge=1, le=200)]
+
+
+class QuestTemplateCreate(BaseModel):
+    title: QuestTitle
+    xp_reward: XpReward
+```
+
+- **Name the alias after the value**, not the endpoint: `Email`, `QuestTitle`, `XpReward`. A second
+  model that needs the same rule imports the alias; it does not restate the numbers.
+- **`Field(...)` inside a class body is a copy.** It drifts the moment another model needs the same
+  constraint, and review cannot see that the two disagree without diffing them by eye.
+- **Use `StringConstraints(strip_whitespace=True, ...)` for human input.** Stripping runs before the
+  length check, so `"   "` fails `min_length=1` instead of passing as three characters.
+- **Optional means `T | None = None`.** Never make a field required and then accept an empty string.
+- **Create, update and read are separate models.** The update model makes every field optional so a
+  PATCH can send a subset; reusing the create model forces callers to send everything.
+- **Read models set `from_attributes=True`** and never inherit from request models. The response
+  shape is the contract; the request shape is an input filter.
+- **Aliases carry the rule, defaults belong to the parameter**: `limit: PageLimit = 20`.
+- **Path spelling**: with `APIRouter(prefix="/quest-templates")`, declare `@router.post("")`. A
+  `"/"` path makes the real URL `/quest-templates/` and `POST /quest-templates` answers 307.
+- **Normalise once, at the boundary.** Whitespace and case folding belong to the alias
+  (`BeforeValidator`/`AfterValidator` on `Email`), never to the service, the query or the client.
+  Services receive canonical values and must not call `.strip().lower()` again: a second
+  normalisation is a second rule, and the two eventually disagree about some input.
+- **Do not normalise on the client as a substitute.** The browser may help the person type, but the
+  API canonicalises what it receives; a value that reaches a service unnormalised is a bug in the
+  schema, not a service problem.
 
 ## API conventions
 

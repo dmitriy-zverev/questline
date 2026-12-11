@@ -1,6 +1,5 @@
 import type { components, paths } from "./schema";
 
-/** `/health` 200 body, straight from the generated OpenAPI schema. */
 export type Health = paths["/health"]["get"]["responses"][200]["content"]["application/json"];
 export type User = components["schemas"]["UserOut"];
 export type Credentials = { email: string; password: string };
@@ -17,7 +16,6 @@ export class ApiError extends Error {
   }
 }
 
-/** The session is gone: refresh failed, so the app must return to /login. */
 export class AuthExpiredError extends Error {
   constructor() {
     super("session expired");

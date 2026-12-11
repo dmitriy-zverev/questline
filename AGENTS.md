@@ -42,7 +42,8 @@ Python 3.12 · FastAPI · SQLAlchemy 2 async + asyncpg · Alembic · pydantic v2
 make install        # uv sync
 make up             # dev Postgres on :5435
 make migrate        # alembic upgrade head
-make run            # uvicorn --reload
+make run-backend    # uvicorn --reload
+make run-frontend   # vite dev server on :5173
 make test           # pytest (needs `make up` once)
 make lint typecheck
 make ci             # lint + typecheck + test — must pass before any push
@@ -104,5 +105,6 @@ The repository is public. Anything committed becomes permanent and searchable.
 ## Style
 
 Full rules: `docs/CODING-STANDARDS.md`. The short version: full type hints, no `Any` without a
-comment, no bare `except`, no business logic in routers, no literal text at call sites, no mocks for
-the database, 100-char lines, ruff and pyright clean.
+comment, no bare `except`, no business logic in routers, no literal text at call sites, schema
+constraints as `Annotated` aliases, no mocks for the database, 100-char lines, ruff and pyright
+clean.

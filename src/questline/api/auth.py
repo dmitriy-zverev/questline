@@ -35,7 +35,9 @@ def _rejected(detail: str) -> JSONResponse:
 @router.post("/register", response_model=TokenPair, status_code=status.HTTP_201_CREATED)
 async def register(payload: RegisterRequest, response: Response, session: SessionDep) -> TokenPair:
     try:
-        user = await auth_service.register_user(session, payload.email, payload.password)
+        user = await auth_service.register_user(
+            session, email=payload.email, password=payload.password
+        )
     except EmailAlreadyRegistered as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -49,7 +51,9 @@ async def register(payload: RegisterRequest, response: Response, session: Sessio
 @router.post("/login", response_model=TokenPair)
 async def login(payload: LoginRequest, response: Response, session: SessionDep) -> TokenPair:
     try:
-        user = await auth_service.authenticate(session, payload.email, payload.password)
+        user = await auth_service.authenticate(
+            session, email=payload.email, password=payload.password
+        )
     except InvalidCredentials as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

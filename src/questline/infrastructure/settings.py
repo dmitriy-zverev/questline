@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     # Life-RPG rules that must not live in application code.
     reset_hour_msk: int = 4
     default_daily_target_xp: int = 100
+    max_quest_templates: int = 50
 
     @field_validator("allow_origins", mode="before")
     @classmethod
