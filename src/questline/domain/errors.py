@@ -24,3 +24,7 @@ class QuestTemplateLimitReached(DomainError):
 
 class QuestTemplateNotFound(DomainError):
     """No such template for this account."""
+
+
+class QuestTemplateInvalidData(DomainError):
+    """Invalid body payload. Check the data."""
