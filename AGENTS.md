@@ -42,7 +42,8 @@ Python 3.12 · FastAPI · SQLAlchemy 2 async + asyncpg · Alembic · pydantic v2
 make install        # uv sync
 make up             # dev Postgres on :5435
 make migrate        # alembic upgrade head
-make run            # uvicorn --reload
+make run-backend    # uvicorn --reload
+make run-frontend   # vite dev server on :5173
 make test           # pytest (needs `make up` once)
 make lint typecheck
 make ci             # lint + typecheck + test — must pass before any push

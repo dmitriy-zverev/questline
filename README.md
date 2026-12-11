@@ -24,7 +24,7 @@ cp .env.example .env          # fill JWT_SECRET
 make install
 make up                       # Postgres on :5435
 make migrate
-make run                      # http://localhost:8000/docs
+make run-backend              # http://localhost:8000/docs
 ```
 
 Tests (needs `make up` once):
@@ -38,7 +38,7 @@ Frontend (needs the API on :8000; the dev server proxies `/api` to it):
 ```bash
 cd frontend
 npm install
-npm run dev        # http://localhost:5173
+npm run dev        # http://localhost:5173 (or: make run-frontend from the repo root)
 npm run typecheck && npm test && npm run build
 npm run e2e        # six flows against https://questline.dvzverev.ru
 ```
